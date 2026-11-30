@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f6fa">
+    <title>{% block title %}Estoque{% endblock %} | Supermercados BH</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600&family=Poppins:wght@500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% set secao = request.blueprint %}
+{% macro item(nome, rotulo, destino) %}
+<li class="nav-item">
+    <a class="nav-link {% if secao == nome %}active{% endif %}" href="{{ destino }}"
+       {% if secao == nome %}aria-current="page"{% endif %}>
+        {{ rotulo }}{% if secao == nome %}<span class="marcador" aria-hidden="true"></span>{% endif %}
+    </a>
+</li>
+{% endmacro %}
+
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+{% if current_user.is_authenticated %}
+<nav class="navbar navbar-expand-lg navbar-light topo" aria-label="Menu principal">
+    <div class="container-xl">
+        <a class="navbar-brand" href="{{ url_for('produtos.lista') }}">
+            <img src="{{ url_for('static', filename='img/Logo_supermercado_bh.png') }}" alt="" width="54" height="34">
+            <span>Estoque<small translate="no">Supermercados BH</small></span>
+        </a>
+
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="menu">
+            <ul class="navbar-nav me-auto">
+                {{ item('produtos', 'Produtos', url_for('produtos.lista')) }}
+                {% if current_user.is_dono() %}
+                {{ item('movimentacoes', 'Entrada/Saída', url_for('movimentacoes.registrar')) }}
+                {% endif %}
+                {{ item('fornecedores', 'Fornecedores', url_for('fornecedores.lista')) }}
+                {{ item('alertas', 'Alertas', url_for('alertas.lista')) }}
+                {% if current_user.is_dono() or current_user.is_gerente() %}
+                {{ item('relatorios', 'Relatórios', url_for('relatorios.index')) }}
+                {% endif %}
+                {% if current_user.is_dono() %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle {% if secao == 'admin' %}active{% endif %}" href="#" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        Administração
+                        {% if pedidos_senha_abertos %}
+                        <span class="contador" title="Pedidos de senha esperando">{{ pedidos_senha_abertos }}</span>
+                        {% endif %}
+                        {% if secao == 'admin' %}<span class="marcador" aria-hidden="true"></span>{% endif %}
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ url_for('admin.usuarios') }}">Usuários</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('admin.auditoria') }}">Auditoria</a></li>
+                    </ul>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="d-flex align-items-center gap-3 py-2 py-lg-0">
+                <span class="usuario">
+                    <strong>{{ current_user.nome }}</strong>
+                    <span class="perfil perfil-{{ current_user.perfil|lower }}">{{ {'DONO': 'Dono', 'GERENTE': 'Gerente'}.get(current_user.perfil, 'Funcionário') }}</span>
+                </span>
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('auth.logout') }}">Sair</a>
+            </div>
+        </div>
+    </div>
+</nav>
+{% endif %}
+
+<main class="container-xl mt-4" id="conteudo">
+    <div aria-live="polite">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="{{ 'alert' if category == 'danger' else 'status' }}">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        {% endfor %}
+        {% endwith %}
+    </div>
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="rodape">
+    <div class="container-xl d-flex flex-wrap justify-content-between gap-2">
+        <span>Controle de Estoque &middot; <span translate="no">Supermercados BH</span></span>
+        <span translate="no">ECOT11A &middot; UNIFEI &middot; 2026</span>
+    </div>
+</footer>
+
+{% if current_user.is_authenticated %}
+<div class="modal fade" id="janela-camera" tabindex="-1" aria-labelledby="titulo-camera" aria-hidden="true"
+     data-biblioteca="{{ url_for('static', filename='js/vendor/html5-qrcode.min.js', v='try-harder-1') }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-6" id="titulo-camera">Ler código de barras</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="camera-video" class="camera-video"></div>
+                <p class="camera-status" aria-live="polite"></p>
+            </div>
+            <div class="modal-footer">
+                <label class="btn btn-outline-secondary me-auto mb-0" for="camera-foto">
+                    <i class="bi bi-image" aria-hidden="true"></i> Tirar foto do código
+                </label>
+                <input type="file" id="camera-foto" accept="image/*" capture="environment" class="visually-hidden">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/foto-codigo.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='js/camera.js', v='4') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

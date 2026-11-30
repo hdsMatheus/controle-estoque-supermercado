@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Perdas por validade{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('relatorios.index') }}" class="voltar">&larr; Relatórios</a>
+        <h1>Perdas por validade</h1>
+    </div>
+</div>
+
+{% with destino = url_for('relatorios.perdas'), obrigatorio = True %}
+    {% include '_filtro_periodo.html' %}
+{% endwith %}
+
+<div class="bloco bloco-corpo mb-3">
+    <div class="total-perda">
+        <span>Perda estimada no período <span class="text-secondary small">(quantidade que sobrou &times; preço de custo)</span></span>
+        <strong>R$ {{ valor_total_perda|dinheiro }}</strong>
+    </div>
+</div>
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Código</th>
+                    <th>Venceu em</th>
+                    <th class="num">Depósito</th>
+                    <th class="num">Prateleira</th>
+                    <th class="num">Custo (R$)</th>
+                    <th class="num">Perda (R$)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in produtos %}
+                <tr>
+                    <td>{{ item.nome }}</td>
+                    <td class="cod">{{ item.codigo_barras }}</td>
+                    <td>{{ item.validade.strftime('%d/%m/%Y') }}</td>
+                    <td class="num">{{ item.qtd_estoque }}</td>
+                    <td class="num">{{ item.qtd_prateleira }}</td>
+                    <td class="num">{{ item.preco_custo|dinheiro }}</td>
+                    <td class="num texto-alerta">{{ item.perda_estimada|dinheiro }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="vazio">Nenhum produto venceu nesse período.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

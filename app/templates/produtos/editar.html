@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Editar {{ produto.nome }}{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('produtos.detalhe', id=produto.id) }}" class="voltar">&larr; {{ produto.nome }}</a>
+        <h1>Editar produto</h1>
+    </div>
+</div>
+
+<div class="bloco bloco-corpo form-estreito">
+    <form method="POST" action="{{ url_for('produtos.editar', id=produto.id) }}" enctype="multipart/form-data">
+        {% with p = produto, so_dono = not current_user.is_dono() %}
+            {% include 'produtos/_campos.html' %}
+        {% endwith %}
+        <div class="acoes-form">
+            <a href="{{ url_for('produtos.detalhe', id=produto.id) }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Salvar alterações</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

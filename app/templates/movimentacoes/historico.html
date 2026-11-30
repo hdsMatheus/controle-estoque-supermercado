@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Histórico de movimentações{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Histórico de movimentações</h1>
+    </div>
+    {% if current_user.is_dono() %}
+    <a href="{{ url_for('movimentacoes.registrar') }}" class="btn btn-destaque">Nova movimentação</a>
+    {% endif %}
+</div>
+
+{% with destino = url_for('movimentacoes.historico'), obrigatorio = False %}
+    {% include '_filtro_periodo.html' %}
+{% endwith %}
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Produto</th>
+                    <th>Código</th>
+                    <th>Tipo</th>
+                    <th class="num">Qtd.</th>
+                    <th>Usuário</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mov in movimentacoes %}
+                <tr>
+                    <td class="text-nowrap">{{ mov.data_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td>{{ mov.produto.nome }}</td>
+                    <td class="cod">{{ mov.produto.codigo_barras }}</td>
+                    <td>
+                        {% if mov.tipo == 'ENTRADA' %}
+                        <span class="tag tag-entrada">Entrada</span>
+                        {% else %}
+                        <span class="tag tag-saida">Saída</span>
+                        {% endif %}
+                    </td>
+                    <td class="num">{{ mov.quantidade }}</td>
+                    <td>{{ mov.usuario.nome if mov.usuario else '(removido)' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="vazio">Nenhuma movimentação no período.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

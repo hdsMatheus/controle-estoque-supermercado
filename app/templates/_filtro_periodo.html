@@ -1,0 +1,18 @@
+{# Filtro de período usado no histórico, auditoria e relatórios.
+   Espera: destino (url), obrigatorio (bool), data_inicio, data_fim. #}
+<form method="GET" action="{{ destino }}" class="row g-2 align-items-end mb-3">
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="data_inicio">De</label>
+        <input type="date" class="form-control" id="data_inicio" name="data_inicio" value="{{ data_inicio or '' }}" {% if obrigatorio %}required{% endif %}>
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="data_fim">Até</label>
+        <input type="date" class="form-control" id="data_fim" name="data_fim" value="{{ data_fim or '' }}" {% if obrigatorio %}required{% endif %}>
+    </div>
+    <div class="col-md-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+        {% if not obrigatorio and (data_inicio or data_fim) %}
+        <a href="{{ destino }}" class="btn btn-link text-secondary">Limpar</a>
+        {% endif %}
+    </div>
+</form>

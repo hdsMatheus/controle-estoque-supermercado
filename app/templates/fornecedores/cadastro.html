@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Novo fornecedor{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('fornecedores.lista') }}" class="voltar">&larr; Fornecedores</a>
+        <h1>Novo fornecedor</h1>
+    </div>
+</div>
+
+<div class="bloco bloco-corpo form-estreito">
+    <form method="POST" action="{{ url_for('fornecedores.cadastro') }}">
+        {% with f = None %}{% include 'fornecedores/_campos.html' %}{% endwith %}
+        <div class="acoes-form">
+            <a href="{{ url_for('fornecedores.lista') }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

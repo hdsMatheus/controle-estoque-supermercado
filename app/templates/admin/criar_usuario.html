@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Novo usuário{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('admin.usuarios') }}" class="voltar">&larr; Usuários</a>
+        <h1>Novo usuário</h1>
+    </div>
+</div>
+
+<div class="bloco bloco-corpo form-estreito">
+    <form method="POST" action="{{ url_for('admin.criar_usuario') }}" data-valida-senha>
+        <div class="mb-3">
+            <label for="nome" class="form-label">Nome completo *</label>
+            <input type="text" class="form-control" id="nome" name="nome" required autofocus>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label for="login" class="form-label">Usuário *</label>
+                <input type="text" class="form-control" id="login" name="login" required placeholder="Ex.: joao.silva…" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <div class="col-sm-6">
+                <label for="email" class="form-label">E-mail *</label>
+                <input type="email" class="form-control" id="email" name="email" required>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="perfil" class="form-label">Perfil *</label>
+            <select class="form-select" id="perfil" name="perfil" required>
+                <option value="FUNCIONARIO">Funcionário</option>
+                <option value="GERENTE">Gerente</option>
+            </select>
+            <div class="form-text">
+                Funcionário só consulta. Gerente também cadastra produtos e fornecedores e recebe os alertas.
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label for="senha" class="form-label">Senha inicial *</label>
+                <input type="password" class="form-control" id="senha" name="senha" required minlength="6" autocomplete="new-password">
+                <div class="form-text">Pelo menos 6 caracteres.</div>
+            </div>
+            <div class="col-sm-6">
+                <label for="confirmar_senha" class="form-label">Repita a senha *</label>
+                <input type="password" class="form-control" id="confirmar_senha" name="confirmar_senha" required minlength="6" autocomplete="new-password">
+            </div>
+        </div>
+
+        <div class="form-check mb-2">
+            <input type="checkbox" class="form-check-input" id="consentimento" name="consentimento" required>
+            <label class="form-check-label small" for="consentimento">
+                O funcionário autorizou o uso do nome, usuário e e-mail dele para login e histórico do sistema (LGPD).
+            </label>
+        </div>
+
+        <div class="acoes-form">
+            <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Criar usuário</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

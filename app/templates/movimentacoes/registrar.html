@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Entrada e saída{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Entrada e saída</h1>
+        <p>Leia o código uma vez e informe a quantidade total.</p>
+    </div>
+    <a href="{{ url_for('movimentacoes.historico') }}" class="btn btn-outline-secondary">Ver histórico</a>
+</div>
+
+<div class="bloco bloco-corpo" style="max-width: 560px;">
+    <form method="POST" action="{{ url_for('movimentacoes.registrar') }}">
+        <div class="mb-3">
+            <label for="codigo_barras" class="form-label">Código de barras</label>
+            <div class="leitor">
+                <input type="text" class="form-control form-control-lg" id="codigo_barras" name="codigo_barras" data-camera="quantidade"
+                       inputmode="numeric" autocomplete="off" spellcheck="false" required autofocus>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <span class="form-label d-block">Tipo</span>
+            <div class="btn-group w-100" role="group">
+                <input type="radio" class="btn-check" name="tipo" id="tipo_entrada" value="ENTRADA" checked>
+                <label class="btn btn-outline-primary" for="tipo_entrada">Entrada</label>
+                <input type="radio" class="btn-check" name="tipo" id="tipo_saida" value="SAIDA">
+                <label class="btn btn-outline-primary" for="tipo_saida">Saída</label>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="quantidade" class="form-label">Quantidade</label>
+            <input type="number" class="form-control form-control-lg" id="quantidade" name="quantidade"
+                   min="1" value="1" required style="max-width: 160px;">
+        </div>
+
+        <button type="submit" class="btn btn-destaque btn-lg w-100">Registrar</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Produtos{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Produtos</h1>
+        <p>{{ pagination.total }} {% if termo_busca %}encontrado(s){% else %}cadastrado(s){% endif %}</p>
+    </div>
+    {% if current_user.is_dono() or current_user.is_gerente() %}
+    <a href="{{ url_for('produtos.cadastro') }}" class="btn btn-destaque"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo produto</a>
+    {% endif %}
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <form method="POST" action="{{ url_for('produtos.buscar') }}">
+            <label for="codigo_barras" class="form-label">Código de barras</label>
+            <div class="leitor">
+                <input type="text" class="form-control" name="codigo_barras" id="codigo_barras" data-camera="enviar"
+                       inputmode="numeric" autocomplete="off" required autofocus
+                       placeholder="Passe o leitor ou digite…" spellcheck="false">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <form method="GET" action="{{ url_for('produtos.lista') }}">
+            <label for="q" class="form-label">Filtrar por nome</label>
+            <div class="leitor">
+                <input type="search" class="form-control" id="q" name="q" value="{{ termo_busca or '' }}"
+                       placeholder="Ex.: café…" autocomplete="off">
+                <button type="submit" class="btn btn-outline-secondary">Filtrar</button>
+                {% if termo_busca %}
+                <a href="{{ url_for('produtos.lista') }}" class="btn btn-link text-secondary">Limpar</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Código</th>
+                    <th class="num">Depósito</th>
+                    <th class="num">Prateleira</th>
+                    <th class="num">Total</th>
+                    <th class="num">Venda (R$)</th>
+                    <th>Validade</th>
+                    <th>Situação</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for produto in produtos %}
+                <tr class="{% if produto.em_alerta %}em-alerta{% endif %}">
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if produto.foto_path %}
+                            <span class="moldura"><img src="{{ url_for('static', filename=produto.foto_path) }}" alt="" class="foto-mini"
+                                 width="40" height="40" loading="lazy" style="view-transition-name: foto-{{ produto.id }}"></span>
+                            {% else %}
+                            <span class="foto-mini foto-vazia" title="Sem foto"></span>
+                            {% endif %}
+                            <a href="{{ url_for('produtos.detalhe', id=produto.id) }}" class="text-decoration-none">{{ produto.nome }}</a>
+                        </div>
+                    </td>
+                    <td class="cod">{{ produto.codigo_barras }}</td>
+                    <td class="num">{{ produto.qtd_estoque }}</td>
+                    <td class="num">{{ produto.qtd_prateleira }}</td>
+                    <td class="num {% if produto.estoque_baixo %}texto-alerta{% endif %}"
+                        title="Mínimo: {{ produto.qtd_minima }}">{{ produto.estoque_total }}</td>
+                    <td class="num">{{ produto.preco_venda|dinheiro }}</td>
+                    <td class="{% if produto.proximo_validade %}texto-alerta{% endif %}">{{ produto.validade.strftime('%d/%m/%Y') }}</td>
+                    <td>
+                        {% if produto.proximo_validade %}<span class="tag tag-validade">Vence logo</span>{% endif %}
+                        {% if produto.estoque_baixo %}<span class="tag tag-estoque">Estoque baixo</span>{% endif %}
+                        {% if not produto.em_alerta %}<span class="tag tag-ok">OK</span>{% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        {% if current_user.is_dono() or current_user.is_gerente() %}
+                        <a href="{{ url_for('produtos.editar', id=produto.id) }}" class="btn btn-sm btn-link p-0" title="Editar">Editar</a>
+                        {% endif %}
+                        {% if current_user.is_dono() %}
+                        <form method="POST" action="{{ url_for('produtos.excluir', id=produto.id) }}" class="d-inline ms-2"
+                              data-confirma="Excluir o produto “{{ produto.nome }}”? Ele sai da lista e da busca. Movimentações e alertas antigos continuam no histórico.">
+                            <button type="submit" class="btn btn-sm btn-link p-0 text-danger">Excluir</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="vazio">
+                        {% if termo_busca %}
+                        Nada encontrado para “{{ termo_busca }}”. Confira a escrita ou limpe o filtro.
+                        {% else %}
+                        Nenhum produto cadastrado ainda. Use “Novo produto” para começar.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination and pagination.pages > 1 %}
+<nav class="mt-3" aria-label="Páginas">
+    <ul class="pagination pagination-sm justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('produtos.lista', page=pagination.prev_num, q=termo_busca) }}">&laquo;</a>
+        </li>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('produtos.lista', page=p, q=termo_busca) }}">{{ p }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('produtos.lista', page=pagination.next_num, q=termo_busca) }}">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatórios{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Relatórios</h1>
+        <p>Todos podem ser filtrados por período.</p>
+    </div>
+</div>
+
+<div class="relatorios">
+    <a href="{{ url_for('relatorios.mais_vendidos') }}">
+        <strong>Mais vendidos <span class="seta" aria-hidden="true">&rarr;</span></strong>
+        <span>Produtos com mais saídas no período.</span>
+    </a>
+    <a href="{{ url_for('relatorios.parados') }}">
+        <strong>Produtos parados <span class="seta" aria-hidden="true">&rarr;</span></strong>
+        <span>Produtos com estoque que não tiveram nenhuma saída.</span>
+    </a>
+    <a href="{{ url_for('relatorios.perdas') }}">
+        <strong>Perdas por validade <span class="seta" aria-hidden="true">&rarr;</span></strong>
+        <span>Produtos que venceram e quanto isso custou (pelo preço de custo).</span>
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Redefinir senha{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('admin.usuarios') }}" class="voltar">&larr; Usuários</a>
+        <h1>Redefinir senha</h1>
+        <p>{{ usuario.nome }} <span class="cod">({{ usuario.login }})</span></p>
+    </div>
+</div>
+
+<div class="bloco bloco-corpo" style="max-width: 420px;">
+    <form method="POST" action="{{ url_for('admin.redefinir_senha', id=usuario.id) }}" data-valida-senha>
+        <div class="mb-3">
+            <label for="senha" class="form-label">Senha nova</label>
+            <input type="password" class="form-control" id="senha" name="senha" required minlength="6"
+                   autocomplete="new-password" autofocus>
+            <div class="form-text">Pelo menos 6 caracteres.</div>
+        </div>
+        <div class="mb-3">
+            <label for="confirmar_senha" class="form-label">Repita a senha</label>
+            <input type="password" class="form-control" id="confirmar_senha" name="confirmar_senha" required minlength="6"
+                   autocomplete="new-password">
+        </div>
+        <div class="acoes-form">
+            <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Salvar senha</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

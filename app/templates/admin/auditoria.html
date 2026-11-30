@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Auditoria{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Auditoria</h1>
+        <p>Tudo o que foi feito no sistema, por quem e quando. Os registros não podem ser alterados.</p>
+    </div>
+</div>
+
+{% with destino = url_for('admin.auditoria'), obrigatorio = False %}
+    {% include '_filtro_periodo.html' %}
+{% endwith %}
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Quem</th>
+                    <th>Ação</th>
+                    <th>Onde</th>
+                    <th>Detalhes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reg in registros %}
+                <tr>
+                    <td class="text-nowrap">{{ reg.data_hora.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                    <td class="text-nowrap">
+                        {% if reg.usuario %}
+                        {{ reg.usuario.nome }} <span class="cod">({{ reg.usuario.login }})</span>
+                        {% elif reg.codigo_anonimo %}
+                        <span class="cod" title="Usuário anonimizado (LGPD)">{{ reg.codigo_anonimo }}</span>
+                        {% else %}
+                        <span class="text-secondary">sistema</span>
+                        {% endif %}
+                    </td>
+                    <td class="cod">{{ reg.acao }}</td>
+                    <td class="cod">{{ reg.entidade }}</td>
+                    <td>{{ reg.detalhes or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="vazio">Nenhum registro no período.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination and pagination.pages > 1 %}
+<nav class="mt-3" aria-label="Páginas">
+    <ul class="pagination pagination-sm justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.auditoria', page=pagination.prev_num, data_inicio=data_inicio, data_fim=data_fim) }}">&laquo;</a>
+        </li>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('admin.auditoria', page=p, data_inicio=data_inicio, data_fim=data_fim) }}">{{ p }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.auditoria', page=pagination.next_num, data_inicio=data_inicio, data_fim=data_fim) }}">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

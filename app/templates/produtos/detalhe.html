@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ produto.nome }}{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('produtos.lista') }}" class="voltar">&larr; Produtos</a>
+        <h1>{{ produto.nome }}</h1>
+        <p class="cod">{{ produto.codigo_barras }}</p>
+    </div>
+    {% if current_user.is_dono() or current_user.is_gerente() %}
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('produtos.editar', id=produto.id) }}" class="btn btn-outline-primary">Editar</a>
+        {% if current_user.is_dono() %}
+        <form method="POST" action="{{ url_for('produtos.excluir', id=produto.id) }}"
+              data-confirma="Excluir o produto “{{ produto.nome }}”? Ele sai da lista e da busca. Movimentações e alertas antigos continuam no histórico.">
+            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash3" aria-hidden="true"></i> Excluir</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if produto.em_alerta %}
+<div class="aviso">
+    <strong>Este produto precisa de atenção.</strong>
+    <ul>
+        {% if produto.proximo_validade %}
+        <li>
+            {% if produto.dias_para_vencer < 0 %}
+            Venceu há {{ -produto.dias_para_vencer }} dia(s), em {{ produto.validade.strftime('%d/%m/%Y') }}.
+            {% elif produto.dias_para_vencer == 0 %}
+            Vence hoje.
+            {% else %}
+            Vence em {{ produto.dias_para_vencer }} dia(s), em {{ produto.validade.strftime('%d/%m/%Y') }}.
+            {% endif %}
+        </li>
+        {% endif %}
+        {% if produto.estoque_baixo %}
+        <li>Restam {{ produto.estoque_total }} unidades; o mínimo é {{ produto.qtd_minima }}.</li>
+        {% endif %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-md-4 col-lg-3">
+        {% if produto.foto_path %}
+        <img src="{{ url_for('static', filename=produto.foto_path) }}" alt="{{ produto.nome }}" class="foto-produto"
+             width="320" height="320" fetchpriority="high" style="view-transition-name: foto-{{ produto.id }}">
+        {% else %}
+        <div class="sem-foto">Sem foto</div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-8 col-lg-9">
+        <div class="bloco bloco-corpo">
+            <div class="numeros">
+                <div><span>Depósito</span><strong>{{ produto.qtd_estoque }}</strong></div>
+                <div><span>Prateleira</span><strong>{{ produto.qtd_prateleira }}</strong></div>
+                <div>
+                    <span>Total</span>
+                    <strong class="{% if produto.estoque_baixo %}texto-alerta{% endif %}">{{ produto.estoque_total }}</strong>
+                </div>
+            </div>
+
+            <dl class="dados">
+                <dt>Preço de venda</dt>
+                <dd>R$ {{ produto.preco_venda|dinheiro }}</dd>
+
+                <dt>Preço de custo</dt>
+                <dd>
+                    {% if current_user.is_funcionario() %}
+                    <span class="text-secondary">não disponível para o seu perfil</span>
+                    {% else %}
+                    R$ {{ produto.preco_custo|dinheiro }}
+                    {% endif %}
+                </dd>
+
+                <dt>Validade</dt>
+                <dd class="{% if produto.proximo_validade %}texto-alerta{% endif %}">{{ produto.validade.strftime('%d/%m/%Y') }}</dd>
+
+                <dt>Estoque mínimo</dt>
+                <dd>{{ produto.qtd_minima }} un.</dd>
+
+                <dt>Aviso de validade</dt>
+                <dd>{{ produto.dias_antecedencia }} dia(s) antes</dd>
+            </dl>
+        </div>
+
+        <h2 class="subtitulo">Fornecedores</h2>
+        <div class="bloco">
+            {% set lista_forn = produto.fornecedores.all() %}
+            {% if lista_forn %}
+            <table class="table tabela">
+                <tbody>
+                    {% for f in lista_forn %}
+                    <tr>
+                        <td>{{ f.nome }}</td>
+                        <td class="text-secondary">{{ f.contato }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="bloco-corpo text-secondary small">Nenhum fornecedor ligado a este produto.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

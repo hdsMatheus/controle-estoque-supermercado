@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Produtos parados{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('relatorios.index') }}" class="voltar">&larr; Relatórios</a>
+        <h1>Produtos parados</h1>
+        <p>Com estoque, mas sem nenhuma saída no período.</p>
+    </div>
+</div>
+
+{% with destino = url_for('relatorios.parados'), obrigatorio = True %}
+    {% include '_filtro_periodo.html' %}
+{% endwith %}
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Código</th>
+                    <th class="num">Depósito</th>
+                    <th class="num">Prateleira</th>
+                    <th class="num">Total</th>
+                    <th>Validade</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in produtos %}
+                <tr>
+                    <td><a href="{{ url_for('produtos.detalhe', id=p.id) }}" class="text-decoration-none">{{ p.nome }}</a></td>
+                    <td class="cod">{{ p.codigo_barras }}</td>
+                    <td class="num">{{ p.qtd_estoque }}</td>
+                    <td class="num">{{ p.qtd_prateleira }}</td>
+                    <td class="num">{{ p.estoque_total }}</td>
+                    <td>{{ p.validade.strftime('%d/%m/%Y') }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="vazio">Todos os produtos tiveram saída nesse período.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Novo produto{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('produtos.lista') }}" class="voltar">&larr; Produtos</a>
+        <h1>Novo produto</h1>
+    </div>
+</div>
+
+<div class="bloco bloco-corpo form-estreito">
+    <form method="POST" action="{{ url_for('produtos.cadastro') }}" enctype="multipart/form-data">
+        {% with p = None, so_dono = False %}
+            {% include 'produtos/_campos.html' %}
+        {% endwith %}
+        <div class="acoes-form">
+            <a href="{{ url_for('produtos.lista') }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Usuários{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Usuários</h1>
+        {% if pediram_senha %}
+        <p class="texto-alerta">{{ pediram_senha|length }} pedido(s) de senha nova esperando.</p>
+        {% endif %}
+    </div>
+    <a href="{{ url_for('admin.criar_usuario') }}" class="btn btn-destaque"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo usuário</a>
+</div>
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Usuário</th>
+                    <th>E-mail</th>
+                    <th>Perfil</th>
+                    <th>Desde</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios %}
+                <tr class="{% if not u.ativo %}inativo{% endif %}">
+                    <td>
+                        {{ u.nome }}
+                        {% if u.id == current_user.id %}<span class="text-secondary small">(você)</span>{% endif %}
+                        {% if u.id in pediram_senha %}<span class="tag tag-validade">Pediu senha nova</span>{% endif %}
+                    </td>
+                    <td class="cod">{{ u.login }}</td>
+                    <td>{{ u.email or '—' }}</td>
+                    <td>
+                        {% if u.perfil == 'DONO' %}
+                        <span class="perfil perfil-dono">Dono</span>
+                        {% elif not u.ativo %}
+                        <span class="perfil perfil-funcionario">{{ 'Gerente' if u.perfil == 'GERENTE' else 'Funcionário' }}</span>
+                        {% else %}
+                        <form method="POST" action="{{ url_for('admin.alterar_perfil', id=u.id) }}">
+                            <select name="perfil" class="form-select form-select-sm select-perfil" aria-label="Perfil de {{ u.nome }}"
+                                    onchange="this.form.submit()">
+                                <option value="FUNCIONARIO" {% if u.perfil == 'FUNCIONARIO' %}selected{% endif %}>Funcionário</option>
+                                <option value="GERENTE" {% if u.perfil == 'GERENTE' %}selected{% endif %}>Gerente</option>
+                            </select>
+                        </form>
+                        {% endif %}
+                    </td>
+                    <td>{{ u.criado_em.strftime('%d/%m/%Y') }}</td>
+                    <td class="text-end text-nowrap">
+                        {% if not u.ativo %}
+                        <span class="text-secondary small">dados excluídos</span>
+                        {% else %}
+                        <a href="{{ url_for('admin.redefinir_senha', id=u.id) }}" class="btn btn-sm btn-link p-0">Redefinir senha</a>
+                        {% if u.id != current_user.id %}
+                        <form method="POST" action="{{ url_for('admin.excluir_dados', id=u.id) }}" class="d-inline ms-2"
+                              data-confirma="Excluir os dados pessoais de {{ u.nome }}? O acesso dele(a) será removido e o histórico passa a mostrar só um código anônimo. Não dá para desfazer.">
+                            <button type="submit" class="btn btn-sm btn-link p-0 text-danger">Excluir dados</button>
+                        </form>
+                        {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="bloco-rodape">
+        "Excluir dados" atende ao pedido de exclusão da LGPD: nome, usuário, e-mail e senha são apagados,
+        mas as ações dessa pessoa continuam na auditoria com um código anônimo.
+    </div>
+</div>
+{% endblock %}

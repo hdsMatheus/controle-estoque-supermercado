@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Primeiro acesso' if primeiro else 'Criar conta' }}{% endblock %}
+
+{% block content %}
+{% set form = form or {} %}
+<div class="caixa-login caixa-registro">
+    <div class="marca">
+        <img src="{{ url_for('static', filename='img/Logo_supermercado_bh.png') }}" alt="Supermercados BH" width="102" height="64">
+        {% if primeiro %}
+        <h1>Primeiro acesso</h1>
+        <p class="small text-secondary mb-0">
+            Ainda não há usuários cadastrados. Esta conta será a do dono (administrador).
+        </p>
+        {% else %}
+        <h1>Criar conta</h1>
+        <p class="small text-secondary mb-0">
+            A conta começa como funcionário, que só consulta o estoque. O dono pode mudar o perfil depois.
+        </p>
+        {% endif %}
+    </div>
+
+    <div class="bloco bloco-corpo">
+        <form method="POST" data-valida-senha
+              action="{{ url_for('auth.registro') if primeiro else url_for('auth.criar_conta') }}">
+            <div class="mb-3">
+                <label for="nome" class="form-label">Nome completo</label>
+                <input type="text" class="form-control" id="nome" name="nome" value="{{ form.get('nome', '') }}" required autofocus>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label for="login" class="form-label">Usuário</label>
+                    <input type="text" class="form-control" id="login" name="login" value="{{ form.get('login', '') }}"
+                           required autocomplete="username">
+                    <div class="form-text">É o que você vai digitar para entrar.</div>
+                </div>
+                <div class="col-sm-6">
+                    <label for="email" class="form-label">E-mail</label>
+                    <input type="email" class="form-control" id="email" name="email" value="{{ form.get('email', '') }}" required>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label for="senha" class="form-label">Senha</label>
+                    <input type="password" class="form-control" id="senha" name="senha" required minlength="6" autocomplete="new-password">
+                    <div class="form-text">Pelo menos 6 caracteres.</div>
+                </div>
+                <div class="col-sm-6">
+                    <label for="confirmar_senha" class="form-label">Repita a senha</label>
+                    <input type="password" class="form-control" id="confirmar_senha" name="confirmar_senha" required minlength="6" autocomplete="new-password">
+                </div>
+            </div>
+
+            <div class="form-check mb-3">
+                <input type="checkbox" class="form-check-input" id="consentimento" name="consentimento" required>
+                <label class="form-check-label small" for="consentimento">
+                    Autorizo o uso do meu nome, usuário e e-mail apenas para login e para o histórico do sistema (LGPD).
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Criar conta</button>
+        </form>
+    </div>
+
+    {% if not primeiro %}
+    <p class="text-center small mt-3">
+        <a href="{{ url_for('auth.login') }}">Já tenho conta</a>
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

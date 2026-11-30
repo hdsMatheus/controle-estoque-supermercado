@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Mais vendidos{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <a href="{{ url_for('relatorios.index') }}" class="voltar">&larr; Relatórios</a>
+        <h1>Mais vendidos</h1>
+    </div>
+</div>
+
+{% with destino = url_for('relatorios.mais_vendidos'), obrigatorio = True %}
+    {% include '_filtro_periodo.html' %}
+{% endwith %}
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th class="num">#</th>
+                    <th>Produto</th>
+                    <th>Código</th>
+                    <th class="num">Vendidos</th>
+                    <th class="num">Preço (R$)</th>
+                    <th class="num">Receita est. (R$)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in resultados %}
+                <tr>
+                    <td class="num text-secondary">{{ loop.index }}</td>
+                    <td>{{ item.nome }}</td>
+                    <td class="cod">{{ item.codigo_barras }}</td>
+                    <td class="num fw-semibold">{{ item.total_vendido }}</td>
+                    <td class="num">{{ item.preco_venda|dinheiro }}</td>
+                    <td class="num">{{ (item.preco_venda * item.total_vendido)|dinheiro }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="vazio">Nenhuma saída registrada nesse período.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="bloco-rodape">A receita é estimada pelo preço de venda atual.</div>
+</div>
+{% endblock %}

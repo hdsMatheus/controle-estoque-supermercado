@@ -1,0 +1,28 @@
+# Deploy no Render (render.com): New > Blueprint > escolher este repositório.
+# Cria o site (Flask + gunicorn) e o banco PostgreSQL, já ligados um ao outro.
+services:
+  - type: web
+    name: estoque-supermercado
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT
+    healthCheckPath: /auth/login
+    envVars:
+      - key: FLASK_CONFIG
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: TZ
+        value: America/Sao_Paulo   # hora de Brasília nos registros e na verificação das 06:00
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: estoque-db
+          property: connectionString
+
+databases:
+  - name: estoque-db
+    plan: free
+    databaseName: estoque

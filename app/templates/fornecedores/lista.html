@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Fornecedores{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Fornecedores</h1>
+    </div>
+    {% if current_user.is_dono() or current_user.is_gerente() %}
+    <a href="{{ url_for('fornecedores.cadastro') }}" class="btn btn-destaque"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo fornecedor</a>
+    {% endif %}
+</div>
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Contato</th>
+                    <th class="num">Produtos</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in fornecedores %}
+                <tr>
+                    <td>{{ f.nome }}</td>
+                    <td class="text-secondary" style="white-space: pre-line;">{{ f.contato }}</td>
+                    <td class="num">{{ f.produtos.filter_by(ativo=True).count() }}</td>
+                    <td class="text-end text-nowrap">
+                        {% if current_user.is_dono() or current_user.is_gerente() %}
+                        <a href="{{ url_for('fornecedores.editar', id=f.id) }}" class="btn btn-sm btn-link p-0 me-2">Editar</a>
+                        {% endif %}
+                        {% if current_user.is_dono() %}
+                        <form method="POST" action="{{ url_for('fornecedores.excluir', id=f.id) }}" class="d-inline"
+                              data-confirma="Excluir o fornecedor {{ f.nome }}?">
+                            <button type="submit" class="btn btn-sm btn-link p-0 text-danger">Excluir</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="vazio">Nenhum fornecedor cadastrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

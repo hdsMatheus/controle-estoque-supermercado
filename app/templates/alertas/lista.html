@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Alertas{% endblock %}
+
+{% block content %}
+<div class="pagina-topo">
+    <div>
+        <h1>Alertas</h1>
+        <p>A verificação roda sozinha todo dia às 06:00. Alertas não podem ser apagados.</p>
+    </div>
+    <form method="POST" action="{{ url_for('alertas.verificar_agora') }}">
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Verificar agora</button>
+    </form>
+</div>
+
+<form method="GET" action="{{ url_for('alertas.lista') }}" class="row g-2 align-items-end mb-3">
+    <div class="col-md-3">
+        <label class="form-label" for="tipo">Tipo</label>
+        <select class="form-select" id="tipo" name="tipo">
+            <option value="">Todos</option>
+            <option value="VALIDADE" {% if tipo_filtro == 'VALIDADE' %}selected{% endif %}>Validade</option>
+            <option value="ESTOQUE_MINIMO" {% if tipo_filtro == 'ESTOQUE_MINIMO' %}selected{% endif %}>Estoque mínimo</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="data_inicio">De</label>
+        <input type="date" class="form-control" id="data_inicio" name="data_inicio" value="{{ data_inicio or '' }}">
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="data_fim">Até</label>
+        <input type="date" class="form-control" id="data_fim" name="data_fim" value="{{ data_fim or '' }}">
+    </div>
+    <div class="col-md-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+        {% if tipo_filtro or data_inicio or data_fim %}
+        <a href="{{ url_for('alertas.lista') }}" class="btn btn-link text-secondary">Limpar</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="bloco">
+    <div class="table-responsive">
+        <table class="table tabela">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Tipo</th>
+                    <th>Produto</th>
+                    <th>Mensagem</th>
+                    <th>E-mail</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alerta in alertas %}
+                <tr class="{{ 'alerta-estoque' if alerta.tipo == 'ESTOQUE_MINIMO' else 'alerta-validade' }}">
+                    <td class="text-nowrap">{{ alerta.data_criacao.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td>
+                        {% if alerta.tipo == 'ESTOQUE_MINIMO' %}
+                        <span class="tag tag-estoque">Estoque mínimo</span>
+                        {% else %}
+                        <span class="tag tag-validade">Validade</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if alerta.produto and alerta.produto.ativo %}
+                        <a href="{{ url_for('produtos.detalhe', id=alerta.produto.id) }}" class="text-decoration-none">{{ alerta.produto.nome }}</a>
+                        {% elif alerta.produto %}
+                        <span class="text-secondary">{{ alerta.produto.nome }} (excluído)</span>
+                        {% else %}
+                        <span class="text-secondary">produto #{{ alerta.produto_id }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ alerta.mensagem }}</td>
+                    <td class="text-nowrap">
+                        {% if alerta.enviado %}
+                        <span class="tag tag-ok">Enviado</span>
+                        {% else %}
+                        <span class="tag tag-neutra" title="Tentativas: {{ alerta.tentativas_envio }}">
+                            Pendente{% if alerta.tentativas_envio %} ({{ alerta.tentativas_envio }}x){% endif %}
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="vazio">Nenhum alerta encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination and pagination.pages > 1 %}
+<nav class="mt-3" aria-label="Páginas">
+    <ul class="pagination pagination-sm justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('alertas.lista', page=pagination.prev_num, tipo=tipo_filtro, data_inicio=data_inicio, data_fim=data_fim) }}">&laquo;</a>
+        </li>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('alertas.lista', page=p, tipo=tipo_filtro, data_inicio=data_inicio, data_fim=data_fim) }}">{{ p }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('alertas.lista', page=pagination.next_num, tipo=tipo_filtro, data_inicio=data_inicio, data_fim=data_fim) }}">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

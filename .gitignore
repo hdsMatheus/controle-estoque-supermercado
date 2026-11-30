@@ -1,0 +1,52 @@
+# Bytecode Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambiente virtual
+venv/
+env/
+.venv/
+
+# Variáveis de ambiente
+.env
+
+# Banco de dados
+*.db
+instance/
+
+# Uploads de arquivos
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# Migrações
+migrations/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
+
+# Distribuição
+dist/
+build/
+*.egg-info/
+
+# Arquivos da máquina que não fazem parte do sistema
+*.zip
+*.pdf
+Gran_Premio_LAN/
+formula3d/
+fps3d/
+game_download/
+tmp_game_transfer/
+graphify-out/
+.cartographer/
+.codex/
+.pytest_cache/
+.claude/

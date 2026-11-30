@@ -1,0 +1,28 @@
+{# Campos de cadastro.html e editar.html. Espera: f (fornecedor ou None), produtos. #}
+<div class="mb-3">
+    <label for="nome" class="form-label">Nome *</label>
+    <input type="text" class="form-control" id="nome" name="nome" value="{{ f.nome if f else '' }}" required
+           {% if not f %}autofocus{% endif %}>
+</div>
+
+<div class="mb-3">
+    <label for="contato" class="form-label">Contato *</label>
+    <textarea class="form-control" id="contato" name="contato" rows="3" required
+              placeholder="Telefone, e-mail, nome do vendedor…">{{ f.contato if f else '' }}</textarea>
+</div>
+
+<label class="form-label">Produtos que fornece</label>
+{% set marcados = f.produtos.all() | map(attribute='id') | list if f else [] %}
+<div class="lista-check mb-2">
+    {% for p in produtos %}
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="produtos" value="{{ p.id }}" id="p_{{ p.id }}"
+               {% if p.id in marcados %}checked{% endif %}>
+        <label class="form-check-label" for="p_{{ p.id }}">
+            {{ p.nome }} <span class="cod">{{ p.codigo_barras }}</span>
+        </label>
+    </div>
+    {% else %}
+    <span class="text-secondary small">Nenhum produto cadastrado.</span>
+    {% endfor %}
+</div>
