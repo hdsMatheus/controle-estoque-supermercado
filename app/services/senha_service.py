@@ -37,10 +37,7 @@ def usuario_do_token(token):
     return usuario
 
 
-def email_configurado():
-    """O envio só é tentado quando há servidor SMTP com usuário definido."""
-    cfg = current_app.config
-    return bool(cfg.get('MAIL_SERVER') and cfg.get('MAIL_USERNAME'))
+from app.services.email_service import email_configurado, remetente_padrao  # noqa: E402
 
 
 def abrir_pedido_para_dono(usuario):
@@ -114,7 +111,7 @@ def enviar_link_redefinicao(usuario):
     )
     mensagem = Message(
         subject='Redefinir a sua senha - Controle de Estoque',
-        sender=current_app.config.get('MAIL_DEFAULT_SENDER') or current_app.config.get('MAIL_USERNAME'),
+        sender=remetente_padrao(),
         recipients=[usuario.email],
         body=corpo,
     )

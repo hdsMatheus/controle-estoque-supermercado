@@ -23,6 +23,8 @@ services:
         sync: false
       - key: MAIL_PASSWORD
         sync: false
+      - key: BREVO_API_KEY   # o Render bloqueia SMTP; o e-mail sai pela API do Brevo
+        sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: estoque-db

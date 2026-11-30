@@ -95,10 +95,13 @@ celular funciona direto). No [Render](https://render.com), entre com a conta do 
 `https://estoque-supermercado.onrender.com` (ou o que o Render mostrar) e crie a conta do dono
 na tela de primeiro acesso.
 
-Para o e-mail de senha (e os avisos de alerta) saírem, preencha no Render, em
-**estoque-supermercado → Environment**, `MAIL_USERNAME` (o Gmail que envia) e `MAIL_PASSWORD`
-(uma *senha de app* do Google, criada em myaccount.google.com/apppasswords com a verificação em
-duas etapas ligada).
+Para o e-mail de senha (e os avisos de alerta) saírem: o plano gratuito do Render bloqueia
+SMTP, então na nuvem o e-mail sai pela API do [Brevo](https://www.brevo.com) (gratuito, 300 por
+dia). Crie a conta, confirme o seu e-mail como remetente e gere uma chave em
+**SMTP & API → API Keys**. No Render, em **estoque-supermercado → Environment**, preencha
+`BREVO_API_KEY` com a chave e `MAIL_USERNAME` com o e-mail confirmado no Brevo (é o remetente).
+No computador, sem `BREVO_API_KEY`, o envio usa o SMTP do Gmail (`MAIL_USERNAME` e
+`MAIL_PASSWORD` com uma senha de app do Google).
 
 No plano gratuito, o site "dorme" depois de 15 minutos sem uso (o primeiro acesso demora cerca
 de um minuto) e as fotos enviadas pelo cadastro somem quando ele reinicia; os dados ficam no banco.

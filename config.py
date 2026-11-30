@@ -16,6 +16,8 @@ class Config:
     MAIL_PORT = int(os.environ.get('MAIL_PORT', 587))
     MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
     MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
+    # Na nuvem o e-mail sai pela API do Brevo (HTTPS), porque o Render bloqueia SMTP
+    BREVO_API_KEY = os.environ.get('BREVO_API_KEY')
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER')
 

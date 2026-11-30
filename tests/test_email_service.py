@@ -83,3 +83,42 @@ def test_sem_rede_nenhuma_explica_o_motivo(smtp_falso):
     smtp_falso.falhar_em = {(ip, p) for ip in ('142.250.0.109', '2607:f8b0::6d') for p in (587, 465)}
     with pytest.raises(ConnectionError, match='Network is unreachable'):
         email_service._enviar_smtp(_mensagem(), CFG)
+
+
+def test_brevo_envia_pela_api_https(monkeypatch, app):
+    """Com BREVO_API_KEY, o e-mail sai por HTTPS (porta 443), que o Render não bloqueia."""
+    import json
+
+    enviados = []
+
+    class Resposta:
+        status = 201
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def urlopen(pedido, timeout=None):
+        enviados.append((pedido.full_url, pedido.get_header('Api-key'), json.loads(pedido.data), timeout))
+        return Resposta()
+    monkeypatch.setattr(email_service.urllib.request, 'urlopen', urlopen)
+
+    email_service._enviar_brevo(_mensagem(), {'BREVO_API_KEY': ' chave-teste '})
+    url, chave, corpo, timeout = enviados[0]
+    assert url == 'https://api.brevo.com/v3/smtp/email' and chave == 'chave-teste'
+    assert corpo['sender']['email'] == 'loja@gmail.com' and corpo['to'] == [{'email': 'cliente@gmail.com'}]
+    assert corpo['subject'] == 't' and corpo['textContent'] == 'oi' and timeout == email_service.TEMPO_LIMITE
+
+
+def test_brevo_recusado_explica_o_motivo(monkeypatch, app):
+    import io
+    import urllib.error
+
+    def urlopen(pedido, timeout=None):
+        raise urllib.error.HTTPError(pedido.full_url, 400, 'Bad Request', {},
+                                     io.BytesIO(b'{"message":"sender not valid"}'))
+    monkeypatch.setattr(email_service.urllib.request, 'urlopen', urlopen)
+    with pytest.raises(ConnectionError, match='sender not valid'):
+        email_service._enviar_brevo(_mensagem(), {'BREVO_API_KEY': 'x'})

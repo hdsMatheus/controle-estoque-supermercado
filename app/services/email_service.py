@@ -1,19 +1,34 @@
 # -*- coding: utf-8 -*-
 """
-Envio de e-mail por SMTP com limite de tempo e preferência por IPv4.
+Envio de e-mail: pela API HTTPS do Brevo (na nuvem) ou por SMTP (no computador).
 
-Motivo: na nuvem (Render) o servidor não tem rota IPv6, e o Flask-Mail não põe limite
-de tempo na conexão. O resultado era "Network is unreachable" ou a página parada
-esperando o Gmail. Aqui cada tentativa tem 20 s, o IPv4 vem primeiro e, se a porta
-587 (STARTTLS) não responder, tenta a 465 (SSL).
+Motivo: o plano gratuito do Render bloqueia a saída SMTP (portas 587 e 465 dão
+"timed out" e não há rota IPv6). A API do Brevo usa HTTPS (porta 443), que passa.
+Sem BREVO_API_KEY, cai no SMTP com limite de 20 s por tentativa, IPv4 primeiro e a
+porta 465 como reserva.
 """
+import json
 import smtplib
 import socket
 import ssl
+import urllib.error
+import urllib.request
 
 from flask import current_app
 
 TEMPO_LIMITE = 20  # segundos por tentativa
+URL_BREVO = 'https://api.brevo.com/v3/smtp/email'
+
+
+def email_configurado():
+    """Há algum jeito de mandar e-mail: chave do Brevo ou usuário SMTP."""
+    cfg = current_app.config
+    return bool(cfg.get('BREVO_API_KEY') or (cfg.get('MAIL_SERVER') and cfg.get('MAIL_USERNAME')))
+
+
+def remetente_padrao():
+    cfg = current_app.config
+    return cfg.get('MAIL_DEFAULT_SENDER') or cfg.get('MAIL_USERNAME')
 
 
 def enviar_email(mensagem):
@@ -25,7 +40,31 @@ def enviar_email(mensagem):
     if app.testing or app.config.get('MAIL_SUPPRESS_SEND'):
         mail.send(mensagem)
         return
-    _enviar_smtp(mensagem, app.config)
+    if app.config.get('BREVO_API_KEY'):
+        _enviar_brevo(mensagem, app.config)
+    else:
+        _enviar_smtp(mensagem, app.config)
+
+
+def _enviar_brevo(mensagem, cfg):
+    remetente = mensagem.sender if isinstance(mensagem.sender, str) else mensagem.sender[1]
+    corpo = {
+        'sender': {'email': remetente, 'name': 'Controle de Estoque - Supermercados BH'},
+        'to': [{'email': e} for e in sorted(mensagem.send_to)],
+        'subject': mensagem.subject,
+        'textContent': mensagem.body,
+    }
+    pedido = urllib.request.Request(
+        URL_BREVO, data=json.dumps(corpo).encode('utf-8'), method='POST',
+        headers={'api-key': cfg['BREVO_API_KEY'].strip(), 'Content-Type': 'application/json',
+                 'Accept': 'application/json'})
+    try:
+        with urllib.request.urlopen(pedido, timeout=TEMPO_LIMITE) as resposta:
+            if resposta.status >= 300:
+                raise ConnectionError(f'Brevo respondeu {resposta.status}')
+    except urllib.error.HTTPError as erro:  # chave errada, remetente não confirmado etc.
+        detalhe = erro.read().decode('utf-8', 'replace')[:400]
+        raise ConnectionError(f'Brevo recusou ({erro.code}): {detalhe}') from None
 
 
 def _enderecos(servidor, porta):
