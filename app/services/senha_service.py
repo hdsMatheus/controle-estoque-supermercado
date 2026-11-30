@@ -64,15 +64,22 @@ def abrir_pedido_para_dono(usuario):
 
 def _enviar(app, usuario_id, mensagem):
     """Manda o e-mail; se o SMTP falhar, o pedido vai para o dono."""
-    from app import mail
+    from app.services.email_service import enviar_email
     from app.utils.helpers import registrar_auditoria
 
     with app.app_context():
         usuario = Usuario.query.get(usuario_id)
         try:
-            mail.send(mensagem)
+            enviar_email(mensagem)
         except Exception as erro:  # SMTP fora do ar, senha de app errada, demora demais etc.
             app.logger.error('Falha ao enviar link de senha para o usuário %s: %s', usuario_id, erro)
+            registrar_auditoria(
+                usuario_id=usuario.id,
+                acao='FALHA_ENVIO_EMAIL',
+                entidade='Usuario',
+                entidade_id=usuario.id,
+                detalhes=f'Link de senha para {usuario.login} não saiu: {erro}'[:1000]
+            )
             abrir_pedido_para_dono(usuario)
             return
         registrar_auditoria(

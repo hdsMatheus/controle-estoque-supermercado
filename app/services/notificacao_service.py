@@ -37,7 +37,8 @@ def enviar_email_alerta(alerta):
                         recipients=destinatarios,
                         body=alerta.mensagem
                     )
-                    mail.send(msg)
+                    from app.services.email_service import enviar_email
+                    enviar_email(msg)
 
             alerta.enviado = True
 
