@@ -65,9 +65,11 @@ Com o banco vazio, o sistema abre a tela de primeiro acesso. A conta criada ali 
 - **Criar conta:** o botão na tela de login cria uma conta de funcionário, que só consulta.
   O dono pode mudar o perfil para gerente em Administração > Usuários, ou criar ele mesmo
   as contas por lá.
-- **Esqueci minha senha:** a pessoa informa só o usuário. Isso não troca a senha; abre um pedido
-  que aparece para o dono em Administração > Usuários, e ele define a senha nova. Foi feito assim
-  para que ninguém consiga trocar a senha de outra pessoa sabendo apenas o login dela.
+- **Esqueci minha senha:** com o e-mail (SMTP) configurado, a pessoa informa o usuário ou o
+  e-mail e recebe um link para criar a senha nova. O link vale 1 hora e só funciona uma vez.
+  Sem e-mail configurado, ou se o envio falhar, o pedido aparece para o dono em
+  Administração > Usuários, e ele define a senha nova. Nos dois casos, ninguém troca a senha de
+  outra pessoa sabendo apenas o login dela, e a tela responde igual exista o usuário ou não.
 - **Se o dono esquecer a própria senha**, a troca é feita direto no servidor:
 
   ```bash
@@ -92,6 +94,11 @@ celular funciona direto). No [Render](https://render.com), entre com a conta do 
 **New → Blueprint**, escolhendo este repositório. Depois do deploy, abra o endereço
 `https://estoque-supermercado.onrender.com` (ou o que o Render mostrar) e crie a conta do dono
 na tela de primeiro acesso.
+
+Para o e-mail de senha (e os avisos de alerta) saírem, preencha no Render, em
+**estoque-supermercado → Environment**, `MAIL_USERNAME` (o Gmail que envia) e `MAIL_PASSWORD`
+(uma *senha de app* do Google, criada em myaccount.google.com/apppasswords com a verificação em
+duas etapas ligada).
 
 No plano gratuito, o site "dorme" depois de 15 minutos sem uso (o primeiro acesso demora cerca
 de um minuto) e as fotos enviadas pelo cadastro somem quando ele reinicia; os dados ficam no banco.

@@ -48,6 +48,8 @@ class ProductionConfig(Config):
     SQLALCHEMY_DATABASE_URI = _url_do_banco()
     SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True}  # o banco gratuito derruba conexões paradas
     SESSION_COOKIE_SECURE = True
+    PREFERRED_URL_SCHEME = 'https'
+    ATRAS_DE_PROXY = True  # Render entrega a requisição por um proxy HTTPS
     REMEMBER_COOKIE_SECURE = True
 
 

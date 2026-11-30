@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Rotas de autenticação: login, logout, criação de conta e pedido de nova senha."""
 
+from datetime import datetime
+
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -9,6 +11,7 @@ from app.models.usuario import Usuario
 from app.models.pedido_senha import PedidoSenha
 from app.utils.helpers import registrar_auditoria
 from app.services.lgpd_service import registrar_consentimento
+from app.services.senha_service import email_configurado, enviar_link_redefinicao, usuario_do_token
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -178,21 +181,36 @@ def criar_conta():
 @auth_bp.route('/esqueci-senha', methods=['GET', 'POST'])
 def esqueci_senha():
     """
-    Pede só o usuário e deixa um pedido em aberto para o dono, que define a
-    senha nova em Administração > Usuários. A resposta é a mesma exista o
-    usuário ou não, para a tela não servir para descobrir logins.
+    Com e-mail configurado, manda para o e-mail cadastrado um link de uso único
+    que vale 1 hora. Sem e-mail (ou se o envio falhar), deixa um pedido em
+    aberto para o dono, que define a senha nova em Administração > Usuários.
+    A resposta é a mesma exista o usuário ou não, para a tela não servir para
+    descobrir logins.
     """
     if current_user.is_authenticated:
         return redirect(url_for('produtos.lista'))
 
+    com_email = email_configurado()
+
     if request.method == 'POST':
         login_input = request.form.get('login', '').strip()
         if not login_input:
-            flash('Informe o seu usuário.', 'warning')
-            return render_template('auth/esqueci_senha.html')
+            flash('Informe o seu usuário ou e-mail.', 'warning')
+            return render_template('auth/esqueci_senha.html', com_email=com_email)
 
-        usuario = Usuario.query.filter_by(login=login_input, ativo=True).first()
-        if usuario and not PedidoSenha.abertos().filter_by(usuario_id=usuario.id).first():
+        usuario = (Usuario.query.filter_by(login=login_input, ativo=True).first()
+                   or Usuario.query.filter(db.func.lower(Usuario.email) == login_input.lower(),
+                                           Usuario.ativo.is_(True)).first())
+
+        if usuario and enviar_link_redefinicao(usuario):
+            registrar_auditoria(
+                usuario_id=usuario.id,
+                acao='LINK_SENHA_ENVIADO',
+                entidade='Usuario',
+                entidade_id=usuario.id,
+                detalhes=f'Link de redefinição de senha enviado ao e-mail de {usuario.login}.'
+            )
+        elif usuario and not PedidoSenha.abertos().filter_by(usuario_id=usuario.id).first():
             db.session.add(PedidoSenha(usuario_id=usuario.id))
             db.session.commit()
             registrar_auditoria(
@@ -203,7 +221,47 @@ def esqueci_senha():
                 detalhes=f'Pedido de nova senha para o usuário {usuario.login}.'
             )
 
-        flash('Pedido enviado. Procure o dono da loja para receber a senha nova.', 'info')
+        if com_email:
+            flash('Se existir uma conta com esses dados, enviamos um link para o e-mail cadastrado. '
+                  'Ele vale por 1 hora. Se não chegar, procure o dono da loja.', 'info')
+        else:
+            flash('Pedido enviado. Procure o dono da loja para receber a senha nova.', 'info')
         return redirect(url_for('auth.login'))
 
-    return render_template('auth/esqueci_senha.html')
+    return render_template('auth/esqueci_senha.html', com_email=com_email)
+
+
+@auth_bp.route('/redefinir/<token>', methods=['GET', 'POST'])
+def redefinir_senha(token):
+    """Página aberta pelo link do e-mail: a pessoa escolhe a senha nova."""
+    if current_user.is_authenticated:
+        logout_user()
+
+    usuario = usuario_do_token(token)
+    if not usuario:
+        flash('Este link é inválido, já foi usado ou passou de 1 hora. Peça um novo.', 'warning')
+        return redirect(url_for('auth.esqueci_senha'))
+
+    if request.method == 'POST':
+        senha = request.form.get('senha', '')
+        confirmar = request.form.get('confirmar_senha', '')
+        if len(senha) < 6:
+            flash('A senha deve ter pelo menos 6 caracteres.', 'danger')
+        elif senha != confirmar:
+            flash('As senhas não conferem.', 'danger')
+        else:
+            usuario.set_password(senha)
+            for pedido in PedidoSenha.abertos().filter_by(usuario_id=usuario.id):
+                pedido.atendido_em = datetime.now()
+            db.session.commit()
+            registrar_auditoria(
+                usuario_id=usuario.id,
+                acao='SENHA_REDEFINIDA_EMAIL',
+                entidade='Usuario',
+                entidade_id=usuario.id,
+                detalhes=f'{usuario.login} trocou a senha pelo link enviado ao e-mail.'
+            )
+            flash('Senha trocada. Entre com a senha nova.', 'success')
+            return redirect(url_for('auth.login'))
+
+    return render_template('auth/redefinir_por_email.html', usuario=usuario)

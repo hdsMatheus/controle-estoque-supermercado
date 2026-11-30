@@ -25,6 +25,11 @@ def create_app(config_name='development'):
     app = Flask(__name__)
     app.config.from_object(config[config_name])
 
+    # Na nuvem, o link do e-mail de senha precisa sair com https:// e o endereço público
+    if app.config.get('ATRAS_DE_PROXY'):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
     # Carregar variáveis de ambiente do arquivo .env
     from dotenv import load_dotenv
     load_dotenv()

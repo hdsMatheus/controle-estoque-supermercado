@@ -8,17 +8,23 @@
         <img src="{{ url_for('static', filename='img/Logo_supermercado_bh.png') }}" alt="Supermercados BH" width="102" height="64">
         <h1>Esqueci minha senha</h1>
         <p class="small text-secondary mb-0">
+            {% if com_email %}
+            Informe o seu usuário ou e-mail. Vamos mandar um link para você criar uma senha nova.
+            {% else %}
             Informe o seu usuário. O dono da loja recebe o pedido e define uma senha nova para você.
+            {% endif %}
         </p>
     </div>
 
     <div class="bloco bloco-corpo">
         <form method="POST" action="{{ url_for('auth.esqueci_senha') }}">
             <div class="mb-3">
-                <label for="login" class="form-label">Usuário</label>
+                <label for="login" class="form-label">{{ 'Usuário ou e-mail' if com_email else 'Usuário' }}</label>
                 <input type="text" class="form-control" id="login" name="login" required autofocus autocomplete="username">
             </div>
-            <button type="submit" class="btn btn-primary w-100">Pedir senha nova</button>
+            <button type="submit" class="btn btn-primary w-100">
+                {{ 'Enviar link por e-mail' if com_email else 'Pedir senha nova' }}
+            </button>
         </form>
     </div>
 
