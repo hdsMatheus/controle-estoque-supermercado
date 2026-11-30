@@ -11,7 +11,8 @@ from app.models.usuario import Usuario
 from app.models.pedido_senha import PedidoSenha
 from app.utils.helpers import registrar_auditoria
 from app.services.lgpd_service import registrar_consentimento
-from app.services.senha_service import email_configurado, enviar_link_redefinicao, usuario_do_token
+from app.services.senha_service import (abrir_pedido_para_dono, email_configurado,
+                                        enviar_link_redefinicao, usuario_do_token)
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -202,24 +203,9 @@ def esqueci_senha():
                    or Usuario.query.filter(db.func.lower(Usuario.email) == login_input.lower(),
                                            Usuario.ativo.is_(True)).first())
 
-        if usuario and enviar_link_redefinicao(usuario):
-            registrar_auditoria(
-                usuario_id=usuario.id,
-                acao='LINK_SENHA_ENVIADO',
-                entidade='Usuario',
-                entidade_id=usuario.id,
-                detalhes=f'Link de redefinição de senha enviado ao e-mail de {usuario.login}.'
-            )
-        elif usuario and not PedidoSenha.abertos().filter_by(usuario_id=usuario.id).first():
-            db.session.add(PedidoSenha(usuario_id=usuario.id))
-            db.session.commit()
-            registrar_auditoria(
-                usuario_id=usuario.id,
-                acao='PEDIDO_SENHA',
-                entidade='Usuario',
-                entidade_id=usuario.id,
-                detalhes=f'Pedido de nova senha para o usuário {usuario.login}.'
-            )
+        # O e-mail sai em segundo plano; se não houver e-mail (ou o envio falhar), o pedido vai para o dono
+        if usuario and not enviar_link_redefinicao(usuario):
+            abrir_pedido_para_dono(usuario)
 
         if com_email:
             flash('Se existir uma conta com esses dados, enviamos um link para o e-mail cadastrado. '

@@ -77,3 +77,28 @@ def test_ct18_falha_no_envio_vira_pedido_para_o_dono(client, usuario_funcionario
 
     client.post('/auth/esqueci-senha', data={'login': usuario_funcionario.login})
     assert PedidoSenha.abertos().filter_by(usuario_id=usuario_funcionario.id).count() == 1
+
+
+def test_ct18_pagina_nao_espera_o_gmail(client, usuario_funcionario, com_email, monkeypatch, app):
+    """Com o Gmail lento, a tela responde na hora e o e-mail sai em segundo plano."""
+    import threading
+    import time
+
+    liberar = threading.Event()
+    entregues = []
+
+    def gmail_lento(mensagem):
+        liberar.wait(5)
+        entregues.append(mensagem.recipients)
+    monkeypatch.setattr(mail, 'send', gmail_lento)
+    app.config['EMAIL_EM_SEGUNDO_PLANO'] = True
+
+    antes = set(threading.enumerate())
+    inicio = time.perf_counter()
+    resp = client.post('/auth/esqueci-senha', data={'login': usuario_funcionario.login})
+    assert resp.status_code == 302 and time.perf_counter() - inicio < 1
+
+    liberar.set()
+    for t in set(threading.enumerate()) - antes:
+        t.join(5)
+    assert entregues == [['funcionario@supermercado.com']]

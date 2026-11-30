@@ -31,6 +31,7 @@ class DevelopmentConfig(Config):
 class TestingConfig(Config):
     """Configuração para ambiente de testes."""
     TESTING = True
+    EMAIL_EM_SEGUNDO_PLANO = False  # nos testes o e-mail é "enviado" na hora, para poder conferir
     SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(basedir, 'test.db')
     WTF_CSRF_ENABLED = False
 

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Redefinição de senha por link enviado ao e-mail do usuário (RF10)."""
 
+import threading
+
 from flask import current_app, url_for
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
@@ -41,12 +43,58 @@ def email_configurado():
     return bool(cfg.get('MAIL_SERVER') and cfg.get('MAIL_USERNAME'))
 
 
+def abrir_pedido_para_dono(usuario):
+    """Caminho sem e-mail: deixa um pedido em aberto que o dono atende em Administração > Usuários."""
+    from app import db
+    from app.models.pedido_senha import PedidoSenha
+    from app.utils.helpers import registrar_auditoria
+
+    if PedidoSenha.abertos().filter_by(usuario_id=usuario.id).first():
+        return
+    db.session.add(PedidoSenha(usuario_id=usuario.id))
+    db.session.commit()
+    registrar_auditoria(
+        usuario_id=usuario.id,
+        acao='PEDIDO_SENHA',
+        entidade='Usuario',
+        entidade_id=usuario.id,
+        detalhes=f'Pedido de nova senha para o usuário {usuario.login}.'
+    )
+
+
+def _enviar(app, usuario_id, mensagem):
+    """Manda o e-mail; se o SMTP falhar, o pedido vai para o dono."""
+    from app import mail
+    from app.utils.helpers import registrar_auditoria
+
+    with app.app_context():
+        usuario = Usuario.query.get(usuario_id)
+        try:
+            mail.send(mensagem)
+        except Exception as erro:  # SMTP fora do ar, senha de app errada, demora demais etc.
+            app.logger.error('Falha ao enviar link de senha para o usuário %s: %s', usuario_id, erro)
+            abrir_pedido_para_dono(usuario)
+            return
+        registrar_auditoria(
+            usuario_id=usuario.id,
+            acao='LINK_SENHA_ENVIADO',
+            entidade='Usuario',
+            entidade_id=usuario.id,
+            detalhes=f'Link de redefinição de senha enviado ao e-mail de {usuario.login}.'
+        )
+
+
 def enviar_link_redefinicao(usuario):
-    """Envia o link por e-mail. Devolve True se o e-mail saiu."""
+    """
+    Monta o e-mail com o link e envia. Devolve False quando não há como mandar e-mail
+    (aí quem chamou abre o pedido para o dono).
+
+    Na nuvem o envio roda em segundo plano: o Gmail às vezes demora, e a página não
+    pode ficar presa esperando. Nos testes ele é feito na hora, para poder conferir.
+    """
     if not usuario.email or not email_configurado():
         return False
     from flask_mail import Message
-    from app import mail
 
     link = url_for('auth.redefinir_senha', token=gerar_token(usuario), _external=True)
     corpo = (
@@ -57,14 +105,15 @@ def enviar_link_redefinicao(usuario):
         'Se não foi você, ignore este e-mail: a sua senha continua a mesma.\n\n'
         'Supermercados BH - Controle de Estoque'
     )
-    try:
-        mail.send(Message(
-            subject='Redefinir a sua senha - Controle de Estoque',
-            sender=current_app.config.get('MAIL_DEFAULT_SENDER') or current_app.config.get('MAIL_USERNAME'),
-            recipients=[usuario.email],
-            body=corpo,
-        ))
-        return True
-    except Exception as erro:  # SMTP fora do ar, senha de app errada etc.
-        current_app.logger.error('Falha ao enviar link de senha para o usuário %s: %s', usuario.id, erro)
-        return False
+    mensagem = Message(
+        subject='Redefinir a sua senha - Controle de Estoque',
+        sender=current_app.config.get('MAIL_DEFAULT_SENDER') or current_app.config.get('MAIL_USERNAME'),
+        recipients=[usuario.email],
+        body=corpo,
+    )
+    app = current_app._get_current_object()
+    if current_app.config.get('EMAIL_EM_SEGUNDO_PLANO', True):
+        threading.Thread(target=_enviar, args=(app, usuario.id, mensagem), daemon=True).start()
+    else:
+        _enviar(app, usuario.id, mensagem)
+    return True
