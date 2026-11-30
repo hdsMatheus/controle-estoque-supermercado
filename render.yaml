@@ -6,7 +6,8 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn run:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT
+    # O seed só popula um banco sem produtos (seed_db.py --nuvem); depois disso não faz nada.
+    startCommand: python seed_db.py --nuvem; gunicorn run:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT
     healthCheckPath: /auth/login
     envVars:
       - key: FLASK_CONFIG

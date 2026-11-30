@@ -8,6 +8,7 @@ from collections import defaultdict
 import os
 import sys
 import random
+import secrets
 from datetime import datetime, date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,13 +28,35 @@ from app.models.consentimento import Consentimento
 from app.models.auditoria import Auditoria
 
 
-def seed():
-    app = create_app('development')
+def _usuario_de_exemplo(nome, login, perfil, email):
+    """Na nuvem: reaproveita o usuário se já existir; se não, cria com senha aleatória
+    (o dono define a senha em Administração > Usuários). Nada de senha conhecida no site público."""
+    usuario = Usuario.query.filter_by(login=login).first()
+    if usuario:
+        return usuario, False
+    usuario = Usuario(nome=nome, login=login, perfil=perfil, email=email, ativo=True)
+    usuario.set_password(secrets.token_urlsafe(24))
+    return usuario, True
+
+
+def seed(nuvem=False):
+    app = create_app(os.getenv('FLASK_CONFIG', 'development'))
 
     with app.app_context():
         print("=" * 60)
         print("  SEED DO BANCO DE DADOS - SUPERMERCADOS BH (50 produtos)")
         print("=" * 60)
+
+        # --nuvem: roda no início do servidor e só popula um banco sem produtos,
+        # mantendo os usuários e a auditoria que já existem.
+        if nuvem:
+            if Produto.query.count() > 0:
+                print("   Já existem produtos no banco; nada a fazer.")
+                return
+            dono_existente = Usuario.query.filter_by(perfil='DONO', ativo=True).order_by(Usuario.id).first()
+            if not dono_existente:
+                print("   Ainda não há conta de dono; crie no site e reinicie para popular.")
+                return
 
         # -------------------------------------------------------
         # Limpar dados antigos
@@ -41,12 +64,14 @@ def seed():
         print("\n[1/7] Limpando dados antigos...")
         Alerta.query.delete()
         Movimentacao.query.delete()
-        Auditoria.query.delete()
-        Consentimento.query.delete()
+        if not nuvem:
+            Auditoria.query.delete()
+            Consentimento.query.delete()
         db.session.execute(db.text("DELETE FROM fornecedor_produto"))
         Fornecedor.query.delete()
         Produto.query.delete()
-        Usuario.query.delete()
+        if not nuvem:
+            Usuario.query.delete()
         db.session.commit()
         print("   ✓ Tabelas limpas com sucesso.")
 
@@ -54,6 +79,31 @@ def seed():
         # Criar Usuários
         # -------------------------------------------------------
         print("\n[2/7] Criando usuários...")
+        if nuvem:
+            dono = dono_existente
+            gerente, novo_g = _usuario_de_exemplo('Carlos Silva', 'carlos.gerente', 'GERENTE',
+                                                  'carlos@supermercadosbh.com.br')
+            funcionario, novo_f = _usuario_de_exemplo('Ana Souza', 'ana.func', 'FUNCIONARIO',
+                                                      'ana@supermercadosbh.com.br')
+            novos = [u for u, novo in ((gerente, novo_g), (funcionario, novo_f)) if novo]
+            db.session.add_all(novos)
+            db.session.commit()
+            for u in novos:
+                db.session.add(Consentimento(
+                    usuario_id=u.id, tipo='CADASTRO_SISTEMA',
+                    detalhes='Consentimento registrado no seed de dados de exemplo.'
+                ))
+            db.session.commit()
+            print(f"   ✓ Dono: {dono.login}; gerente e funcionário de exemplo sem senha conhecida")
+        else:
+            dono, gerente, funcionario = _usuarios_locais()
+
+        _popular(dono, gerente, funcionario, nuvem)
+
+
+def _usuarios_locais():
+    """Usuários do banco de exemplo local, com a senha conhecida 123456."""
+    if True:
         dono = Usuario(nome='Matheus Henrique', login='admin', perfil='DONO',
                        email='admin@supermercadosbh.com.br', ativo=True)
         dono.set_password('123456')
@@ -78,7 +128,12 @@ def seed():
                 detalhes='Consentimento registrado no seed de dados de teste.'
             ))
         db.session.commit()
+        return dono, gerente, funcionario
 
+
+def _popular(dono, gerente, funcionario, nuvem):
+    """Fornecedores, 50 produtos com foto, movimentações e alertas."""
+    if True:
         # -------------------------------------------------------
         # Criar Fornecedores
         # -------------------------------------------------------
@@ -505,13 +560,14 @@ def seed():
         print("=" * 60)
         print(f"\n  Usuários: 3  |  Fornecedores: {len(fornecedores)}  |  Produtos: {len(produtos)}")
         print(f"  Movimentações: {len(movs)}  |  Alertas: {len(alertas)}")
-        print(f"\n  Logins:")
-        print(f"    → admin / 123456 (Dono)")
-        print(f"    → carlos.gerente / 123456 (Gerente)")
-        print(f"    → ana.func / 123456 (Funcionário)")
-        print(f"\n  Execute 'python run.py' e acesse http://localhost:5000")
+        if not nuvem:
+            print(f"\n  Logins:")
+            print(f"    → admin / 123456 (Dono)")
+            print(f"    → carlos.gerente / 123456 (Gerente)")
+            print(f"    → ana.func / 123456 (Funcionário)")
+            print(f"\n  Execute 'python run.py' e acesse http://localhost:5000")
         print("=" * 60)
 
 
 if __name__ == '__main__':
-    seed()
+    seed(nuvem='--nuvem' in sys.argv)
