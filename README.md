@@ -85,6 +85,17 @@ python seed_db.py
 O script **apaga** o que estiver no banco antes de popular. Os usuários criados são `admin`
 (dono), `carlos.gerente` e `ana.func`, todos com a senha `123456`.
 
+## Na nuvem (Render)
+
+O arquivo `render.yaml` sobe o site e um banco PostgreSQL de uma vez, com HTTPS (a câmera do
+celular funciona direto). No [Render](https://render.com), entre com a conta do GitHub e use
+**New → Blueprint**, escolhendo este repositório. Depois do deploy, abra o endereço
+`https://estoque-supermercado.onrender.com` (ou o que o Render mostrar) e crie a conta do dono
+na tela de primeiro acesso.
+
+No plano gratuito, o site "dorme" depois de 15 minutos sem uso (o primeiro acesso demora cerca
+de um minuto) e as fotos enviadas pelo cadastro somem quando ele reinicia; os dados ficam no banco.
+
 ## Código de barras
 
 Há três jeitos de informar o código, em Produtos, Entrada/Saída e no cadastro de produto:
