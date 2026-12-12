@@ -50,3 +50,6 @@ graphify-out/
 .codex/
 .pytest_cache/
 .claude/
+
+# Outra ideia, fora da entrega
+supermercado_bh_v2/

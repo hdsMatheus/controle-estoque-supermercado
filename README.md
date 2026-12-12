@@ -4,7 +4,12 @@ Projeto da disciplina ECOT11A – Laboratório de Engenharia de Software I (UNIF
 
 - Aluno: Matheus Henrique de Souza (2024001320)
 - Professor: Edvard
-- Versão: 1.2 (MVP com os testes finais da Aula 7)
+- Versão: 2.0 (entrega final, Aula 8)
+
+**Sistema no ar:** https://estoque-supermercado.onrender.com
+(plano gratuito: se estiver parado, o primeiro acesso leva cerca de 1 minuto para acordar)
+
+**Código:** https://github.com/hdsMatheus/controle-estoque-supermercado
 
 O sistema substitui as planilhas que o dono de um supermercado usava para controlar o estoque.
 Dá para identificar produtos pelo código de barras, registrar entradas e saídas informando a
@@ -144,7 +149,7 @@ Os testes automáticos usam um banco próprio (`test.db`), criado e apagado a ca
 medição de desempenho usa um banco temporário. Nenhum deles mexe nos dados do `estoque.db`.
 
 ```bash
-python -m pytest -v                 # 28 testes do sistema
+python -m pytest -v                 # 39 testes do sistema
 node --test tests/                  # 12 testes do leitor pela câmera e por foto
 python tests/medir_desempenho.py    # CT11: 30 leituras com 20.000 produtos cadastrados
 ```
@@ -168,10 +173,12 @@ python tests/medir_desempenho.py    # CT11: 30 leituras com 20.000 produtos cada
 | CT15 | Exclusão de produto com e sem histórico; recadastro reativa           | automático    | test_produtos.py              |
 | CT16 | Roteiro pelas telas, no computador e no celular, sem rolagem lateral  | manual        | –                             |
 | CT17 | Leitura do código pela câmera e por foto                              | auto. e manual | camera, foto-codigo e decoder (.test.cjs) |
+| CT18 | Link de senha por e-mail: vale 1 hora, uso único, mesma resposta para quem não existe, falha vira pedido ao dono | automático | test_senha_email.py, test_email_service.py |
 
-Última execução (30/11/2026): 28 de 28 testes Python e 12 de 12 em JavaScript passando; no CT11,
-média de 14 ms e máximo de 70 ms por leitura. Os roteiros manuais (CT16 e CT17) passaram no
-Chrome e no Edge, no computador e com a tela de celular simulada. Ainda falta repeti-los no
+Última execução (12/12/2026): 39 de 39 testes Python e 12 de 12 em JavaScript passando; no CT11,
+média de 17 ms e máximo de 99 ms por leitura. Os roteiros manuais (CT16 e CT17) passaram no
+Chrome e no Edge, no computador e com a tela de celular simulada. O link de senha (CT18) também
+foi testado no site no ar, com o e-mail chegando pelo Brevo. Ainda falta repetir o roteiro no
 Firefox e apontar a câmera de um celular de verdade para um produto.
 
 ## Estrutura
